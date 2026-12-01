@@ -9,7 +9,7 @@ import imageCompression from 'browser-image-compression'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import {
   CheckCircle2, AlertTriangle, Loader2, Camera,
-  Lock, Save, RotateCcw, Upload, X, Send, MapPinOff,
+  Lock, Save, RotateCcw, Upload, X, Send, MapPinOff, Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { internSchema } from '@/lib/validations'
@@ -535,6 +535,7 @@ export default function InternForm({ mode, intern }: Props) {
         className="pt-6 flex items-center justify-end gap-4"
         style={{ borderTop: '1px solid rgba(0,200,83,0.12)' }}
       >
+        {mode === 'edit' && intern && <DeleteInternButton internId={intern.id} name={intern.full_name} />}
         <button
           type="button"
           onClick={() => router.back()}
@@ -558,6 +559,73 @@ export default function InternForm({ mode, intern }: Props) {
         </motion.button>
       </div>
     </form>
+  )
+}
+
+/* ── Excluir cadastro (modo edição) ────────────────────── */
+function DeleteInternButton({ internId, name }: { internId: string; name: string }) {
+  const router = useRouter()
+  const [open,    setOpen]    = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const confirmDelete = async () => {
+    setLoading(true)
+    const res = await fetch('/api/admin/delete-intern', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ intern_id: internId }),
+    })
+    const json = await res.json().catch(() => ({}))
+    setLoading(false)
+    if (!res.ok) { toast.error(json.error ?? 'Erro ao excluir cadastro.'); return }
+    toast.success('Cadastro excluído.')
+    router.push('/admin/interns')
+    router.refresh()
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mr-auto flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-medium transition-colors hover:opacity-80"
+        style={{ color: '#ff5c5c', border: '1px solid rgba(255,92,92,0.35)' }}
+      >
+        <Trash2 size={15} /> Excluir
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.6)' }}
+          onClick={() => !loading && setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-xl p-6 flex flex-col gap-4"
+            style={{ background: 'var(--surface-card, #0f2318)', border: '1px solid rgba(255,92,92,0.3)' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Excluir cadastro</h3>
+            <p className="text-sm" style={{ color: 'var(--text-3)' }}>
+              Tem certeza que deseja excluir o cadastro de <strong>{name}</strong>? O estagiário perderá o acesso ao sistema.
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" disabled={loading} onClick={() => setOpen(false)}
+                className="px-5 py-2 rounded-lg text-sm" style={{ color: 'var(--text-3)' }}>
+                Cancelar
+              </button>
+              <button type="button" disabled={loading} onClick={confirmDelete}
+                className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold disabled:opacity-50"
+                style={{ background: '#ff5c5c', color: '#fff' }}>
+                {loading ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

@@ -1,3 +1,4 @@
+import { blockDeletedUser } from '@/lib/blockDeleted'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Home, ClipboardList, Trophy, LogOut, ArrowLeft, User } from 'lucide-react'
@@ -21,6 +22,7 @@ export default async function ProfilePage({ searchParams }: Props) {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  await blockDeletedUser(supabase, user.id)
 
   const params = await searchParams
   const activeTab = params.tab === 'conquistas' ? 'conquistas' : params.tab === 'relatorios' ? 'relatorios' : params.tab === 'novidades' ? 'novidades' : 'dados'

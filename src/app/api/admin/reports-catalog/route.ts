@@ -771,7 +771,7 @@ export async function GET(request: Request) {
   // ── hall_of_fame ──────────────────────────────────────────────────────────
   if (report === 'hall_of_fame') {
     const { data: interns } = await db
-      .from('profiles').select('full_name, points, level, streak_days').eq('role', 'intern')
+      .from('profiles').select('full_name, points, level, streak_days').eq('role', 'intern').eq('is_active', true)
       .order('points', { ascending: false }).limit(20)
 
     const rows = list(interns).map((i, idx) => ({

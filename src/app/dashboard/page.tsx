@@ -1,3 +1,4 @@
+import { blockDeletedUser } from '@/lib/blockDeleted'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
@@ -74,6 +75,7 @@ export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  await blockDeletedUser(supabase, user.id)
 
   let { data: profile } = await supabase
     .from('profiles')

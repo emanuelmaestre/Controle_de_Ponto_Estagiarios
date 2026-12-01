@@ -1,3 +1,4 @@
+import { blockDeletedUser } from '@/lib/blockDeleted'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import MobileOnlyGuard from '@/components/MobileOnlyGuard'
@@ -10,6 +11,7 @@ export default async function HistoryPage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  await blockDeletedUser(supabase, user.id)
 
   const { data: profile } = await supabase
     .from('profiles')

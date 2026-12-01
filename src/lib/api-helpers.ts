@@ -9,6 +9,14 @@ export async function getAuthenticatedContainer() {
 
   if (!user) return { error: unauthorized() }
 
+  // Cadastro excluído pelo admin: sem acesso
+  const { data: profile } = await serverClient
+    .from('profiles').select('deleted_at').eq('id', user.id).maybeSingle()
+  if (profile?.deleted_at) {
+    await serverClient.auth.signOut()
+    return { error: unauthorized() }
+  }
+
   const container = createContainer(serverClient)
   return { user, container, serverClient }
 }

@@ -34,6 +34,7 @@ export class SupabaseUserRepository implements IUserRepository {
       .from('profiles')
       .select('*')
       .eq('role', 'intern')
+      .is('deleted_at', null)
       .order('full_name')
 
     return (data ?? []).map(row => this.toDomain(row))

@@ -202,7 +202,7 @@ export default async function InternDetailPage({ params, searchParams }: Props) 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: internRaw } = await supabase.from('profiles').select('*').eq('id', id).eq('role','intern').single()
+  const { data: internRaw } = await supabase.from('profiles').select('*').eq('id', id).eq('role','intern').is('deleted_at', null).single()
   const intern = internRaw as Profile | null
   if (!intern) notFound()
 

@@ -27,6 +27,7 @@ export default async function InternsPage() {
     .from('profiles')
     .select('id, full_name, email, course, internship_start, internship_end, is_active, role, photo_url, points, level')
     .eq('role', 'intern')
+    .is('deleted_at', null)
     .order('full_name')
   const interns = internsRaw as Pick<Profile,
     'id' | 'full_name' | 'email' | 'course' | 'internship_start' | 'internship_end' | 'is_active' | 'role' | 'photo_url' | 'points' | 'level'

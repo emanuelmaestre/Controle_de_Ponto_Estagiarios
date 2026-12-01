@@ -13,6 +13,17 @@ export async function requireAuthenticatedUser() {
     }
   }
 
+  // Cadastro excluído pelo admin: sem acesso
+  const { data: deleted } = await supabase
+    .from('profiles').select('deleted_at').eq('id', user.id).maybeSingle()
+  if (deleted?.deleted_at) {
+    await supabase.auth.signOut()
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: 'Nao autenticado' }, { status: 401 }),
+    }
+  }
+
   return { ok: true as const, supabase, user }
 }
 

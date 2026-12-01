@@ -36,6 +36,8 @@ export type Database = {
           level: number
           streak_days: number
           last_activity_date: string | null
+          deleted_at: string | null
+          deleted_by: string | null
         }
         Insert: {
           id: string
@@ -57,6 +59,8 @@ export type Database = {
           level?: number
           streak_days?: number
           last_activity_date?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
         }
         Update: {
           full_name?: string
@@ -76,6 +80,8 @@ export type Database = {
           level?: number
           streak_days?: number
           last_activity_date?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
         }
         Relationships: []
       }
