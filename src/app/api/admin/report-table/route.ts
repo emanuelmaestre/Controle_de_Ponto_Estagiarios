@@ -1,3 +1,4 @@
+import { SUPERVISOR_NAME } from '@/lib/supervisor'
 import { NextRequest, NextResponse } from 'next/server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import React from 'react'
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     tableTitle:      data.tableTitle,
     period:          data.period ?? month,
     institutionName,
-    supervisorName:  data.supervisor ?? 'Prof. Milton Antônio Naves',
+    supervisorName:  SUPERVISOR_NAME,
     internName:      data.internName,
     internInfo:      data.internInfo,
     summaryCards:    data.summaryCards?.map((c: any) => ({

@@ -128,7 +128,7 @@ export function GenericTableReport({
                   <Text style={ig.value}>{internInfo.dataInicio ?? '—'}</Text>
                 </View>
               </View>
-              <View style={ig.rowLast}>
+              <View style={supervisorName ? ig.row : ig.rowLast}>
                 <View style={[ig.cell, { flex: 2 }]}>
                   <Text style={ig.label}>CURSO</Text>
                   <Text style={ig.value}>{internInfo.curso ?? '—'}</Text>
@@ -138,6 +138,14 @@ export function GenericTableReport({
                   <Text style={ig.value}>{internInfo.titulo ?? '—'}</Text>
                 </View>
               </View>
+              {supervisorName ? (
+                <View style={ig.rowLast}>
+                  <View style={[ig.cell, ig.cellLast]}>
+                    <Text style={ig.label}>SUPERVISOR / RESPONSÁVEL</Text>
+                    <Text style={ig.value}>{supervisorName}</Text>
+                  </View>
+                </View>
+              ) : null}
             </View>
           </>
         )}

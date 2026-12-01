@@ -1,3 +1,4 @@
+import { SUPERVISOR_NAME } from '@/lib/supervisor'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient, createSupabaseServiceClient } from '@/lib/supabase/server'
 import { minutesToHours } from '@/lib/utils'
@@ -91,7 +92,7 @@ async function baseMeta(authClient: any, db: any, userId: string, label: string)
   const { data: admin }    = await authClient.from('profiles').select('full_name').eq('id', userId).single()
   const { data: settings } = await db.from('settings').select('lab_name').single()
   return {
-    supervisor: 'Prof. Milton Antônio Naves',
+    supervisor: SUPERVISOR_NAME,
     labName:    settings?.lab_name ?? 'Laboratório Chronos Lab',
     period:     label,
   }

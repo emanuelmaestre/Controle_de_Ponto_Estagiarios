@@ -1,3 +1,4 @@
+import { SUPERVISOR_NAME } from '@/lib/supervisor'
 import { NextRequest, NextResponse } from 'next/server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import React from 'react'
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
     totalSessions:    records.length,
     approvedSessions: approved,
     institutionName:  'Controle de Ponto',
-    supervisorName:   'Prof. Milton Antônio Naves',
+    supervisorName:   SUPERVISOR_NAME,
   })
 
   const buffer = Buffer.from(await renderToBuffer(pdf as any))

@@ -158,7 +158,7 @@ export function FrequenciaIndividual({
               <Text style={s.infoValue}>{internshipStart ?? period.start}</Text>
             </View>
           </View>
-          <View style={s.infoRowLast}>
+          <View style={supervisorName ? s.infoRow : s.infoRowLast}>
             <View style={[s.infoCell, { flex: 2 }]}>
               <Text style={s.infoLabel}>CURSO</Text>
               <Text style={s.infoValue}>{course ?? '—'}</Text>
@@ -168,6 +168,14 @@ export function FrequenciaIndividual({
               <Text style={s.infoValue}>{title ?? '—'}</Text>
             </View>
           </View>
+          {supervisorName ? (
+            <View style={s.infoRowLast}>
+              <View style={[s.infoCell, s.infoCellLast]}>
+                <Text style={s.infoLabel}>SUPERVISOR / RESPONSÁVEL</Text>
+                <Text style={s.infoValue}>{supervisorName}</Text>
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {/* RESUMO DO PERÍODO */}
