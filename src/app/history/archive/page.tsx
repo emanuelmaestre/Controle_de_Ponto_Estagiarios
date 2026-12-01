@@ -1,4 +1,3 @@
-import { blockDeletedUser } from '@/lib/blockDeleted'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import MobileOnlyGuard from '@/components/MobileOnlyGuard'
@@ -10,13 +9,14 @@ export default async function ArchivePage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  await blockDeletedUser(supabase, user.id)
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, full_name, total_hours_required')
+    .select('role, full_name, total_hours_required, deleted_at')
     .eq('id', user.id)
     .maybeSingle()
+
+  if (profile?.deleted_at) redirect('/api/auth/signout')
 
   if (profile?.role === 'manager') redirect('/admin')
 

@@ -202,42 +202,49 @@ export default async function InternDetailPage({ params, searchParams }: Props) 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: internRaw } = await supabase.from('profiles').select('*').eq('id', id).eq('role','intern').is('deleted_at', null).single()
-  const intern = internRaw as Profile | null
-  if (!intern) notFound()
-
   const threeMonthsAgo = new Date()
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3)
-  const { data: hoursRaw } = await supabase.from('v_monthly_hours').select('*').eq('intern_id', id)
-    .gte('month', threeMonthsAgo.toISOString()).order('month', { ascending: false })
-  const hours = hoursRaw as MonthlyHours[] | null
-
-  const { data: schedulesRaw } = await supabase.from('intern_schedules').select('*').eq('intern_id', id)
-  const schedules = (schedulesRaw ?? []) as InternSchedule[]
 
   type Achievement = { type: string; unlocked_at: string }
-  const { data: achievementsRaw } = await supabase
-    .from('achievements').select('type, unlocked_at').eq('intern_id', id)
-  const achievements = (achievementsRaw ?? []) as Achievement[]
-
-  /* Recent records for activity feed */
   type RecentRecord = { id: string; clock_in: string; clock_out: string | null; status: string; duration_minutes: number | null }
-  const { data: recentRaw } = await supabase
-    .from('time_records')
-    .select('id, clock_in, clock_out, status, duration_minutes')
-    .eq('intern_id', id)
-    .order('clock_in', { ascending: false })
-    .limit(4)
-  const recentRecords = (recentRaw ?? []) as RecentRecord[]
-
-  /* All records for the history tab */
   type FullRecord = { id: string; clock_in: string; clock_out: string | null; status: string; duration_minutes: number | null; rejection_reason: string | null; activities: { id: string; description: string; created_at: string }[] }
-  const { data: allRecordsRaw } = await supabase
-    .from('time_records')
-    .select('id, clock_in, clock_out, status, duration_minutes, rejection_reason, activities!activities_time_record_id_fkey (id, description, created_at)')
-    .eq('intern_id', id)
-    .order('clock_in', { ascending: false })
-  const allRecords = (allRecordsRaw ?? []) as unknown as FullRecord[]
+
+  // Consultas independentes em paralelo
+  const [
+    { data: internRaw },
+    { data: hoursRaw },
+    { data: schedulesRaw },
+    { data: achievementsRaw },
+    { data: recentRaw },
+    { data: allRecordsRaw },
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', id).eq('role','intern').is('deleted_at', null).single(),
+    supabase.from('v_monthly_hours').select('*').eq('intern_id', id)
+      .gte('month', threeMonthsAgo.toISOString()).order('month', { ascending: false }),
+    supabase.from('intern_schedules').select('*').eq('intern_id', id),
+    supabase.from('achievements').select('type, unlocked_at').eq('intern_id', id),
+    /* Recent records for activity feed */
+    supabase
+      .from('time_records')
+      .select('id, clock_in, clock_out, status, duration_minutes')
+      .eq('intern_id', id)
+      .order('clock_in', { ascending: false })
+      .limit(4),
+    /* All records for the history tab */
+    supabase
+      .from('time_records')
+      .select('id, clock_in, clock_out, status, duration_minutes, rejection_reason, activities!activities_time_record_id_fkey (id, description, created_at)')
+      .eq('intern_id', id)
+      .order('clock_in', { ascending: false }),
+  ])
+
+  const intern = internRaw as Profile | null
+  if (!intern) notFound()
+  const hours         = hoursRaw as MonthlyHours[] | null
+  const schedules     = (schedulesRaw ?? []) as InternSchedule[]
+  const achievements  = (achievementsRaw ?? []) as Achievement[]
+  const recentRecords = (recentRaw ?? []) as RecentRecord[]
+  const allRecords    = (allRecordsRaw ?? []) as unknown as FullRecord[]
 
   const thisMonth    = hoursRaw?.[0]
   const monthMinutes = thisMonth?.total_minutes ?? 0

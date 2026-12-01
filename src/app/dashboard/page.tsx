@@ -1,4 +1,3 @@
-import { blockDeletedUser } from '@/lib/blockDeleted'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
@@ -75,13 +74,65 @@ export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  await blockDeletedUser(supabase, user.id)
+  const today       = new Date().toISOString().slice(0, 10)
+  const monthStart  = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
+  const todayDow    = new Date().getDay()
 
-  let { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, total_hours_required, role, photo_url, points, level, streak_days, geo_exempt, course_duration_years')
-    .eq('id', user.id)
-    .maybeSingle()
+  // Consultas independentes em paralelo (cada ida ao banco custa uma viagem de rede)
+  const [
+    profileRes,
+    { data: openRecord },
+    { data: labSettings },
+    { data: todayRecords },
+    { data: monthData },
+    { data: todaySchedules },
+    { data: achievementsData },
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('full_name, total_hours_required, role, photo_url, points, level, streak_days, geo_exempt, course_duration_years, deleted_at')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('time_records')
+      .select('id, clock_in')
+      .eq('intern_id', user.id)
+      .is('clock_out', null)
+      .maybeSingle(),
+    supabase
+      .from('settings')
+      .select('geo_lat, geo_lng')
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('time_records')
+      .select('id, clock_in, clock_out, duration_minutes, status')
+      .eq('intern_id', user.id)
+      .gte('clock_in', `${today}T00:00:00Z`)
+      .order('clock_in', { ascending: false }),
+    supabase
+      .from('v_monthly_hours')
+      .select('total_minutes, approved_sessions')
+      .eq('intern_id', user.id)
+      .gte('month', monthStart)
+      .maybeSingle(),
+    // Horário de hoje (pode haver múltiplos turnos no mesmo dia)
+    supabase
+      .from('intern_schedules')
+      .select('expected_start, expected_end, expected_hours')
+      .eq('intern_id', user.id)
+      .eq('day_of_week', todayDow)
+      .eq('is_active', true)
+      .order('expected_start', { ascending: true }),
+    supabase
+      .from('achievements')
+      .select('type, unlocked_at')
+      .eq('intern_id', user.id)
+      .order('unlocked_at', { ascending: false }),
+  ])
+
+  let profile = profileRes.data
+  if (profile?.deleted_at) redirect('/api/auth/signout')
 
   // Garante perfil (cria/migra de forma segura e síncrona se necessário)
   if (!profile) {
@@ -93,45 +144,6 @@ export default async function DashboardPage() {
   if (profile?.role === 'manager') redirect('/admin')
 
   const firstName = profile?.full_name?.split(' ')[0] ?? 'Olá'
-
-  const { data: openRecord } = await supabase
-    .from('time_records')
-    .select('id, clock_in')
-    .eq('intern_id', user.id)
-    .is('clock_out', null)
-    .maybeSingle()
-
-  const { data: labSettings } = await supabase
-    .from('settings')
-    .select('geo_lat, geo_lng')
-    .limit(1)
-    .maybeSingle()
-
-  const today = new Date().toISOString().slice(0, 10)
-  const { data: todayRecords } = await supabase
-    .from('time_records')
-    .select('id, clock_in, clock_out, duration_minutes, status')
-    .eq('intern_id', user.id)
-    .gte('clock_in', `${today}T00:00:00Z`)
-    .order('clock_in', { ascending: false })
-
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
-  const { data: monthData } = await supabase
-    .from('v_monthly_hours')
-    .select('total_minutes, approved_sessions')
-    .eq('intern_id', user.id)
-    .gte('month', monthStart)
-    .maybeSingle()
-
-  // Horario de hoje (pode haver múltiplos turnos no mesmo dia)
-  const todayDow = new Date().getDay()
-  const { data: todaySchedules } = await supabase
-    .from('intern_schedules')
-    .select('expected_start, expected_end, expected_hours')
-    .eq('intern_id', user.id)
-    .eq('day_of_week', todayDow)
-    .eq('is_active', true)
-    .order('expected_start', { ascending: true })
 
   const todaySlots = todaySchedules ?? []
   const todaySchedule = todaySlots.length > 0
@@ -157,13 +169,6 @@ export default async function DashboardPage() {
     }
     return null
   })()
-
-  // Gamification data
-  const { data: achievementsData } = await supabase
-    .from('achievements')
-    .select('type, unlocked_at')
-    .eq('intern_id', user.id)
-    .order('unlocked_at', { ascending: false })
 
   const userPoints         = profile?.points ?? 0
   const userCourseDuration = profile?.course_duration_years ?? 5
